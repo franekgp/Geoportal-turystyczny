@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>For drivers</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link href='https://api.mapbox.com/mapbox.js/plugins/leaflet-fullscreen/v1.0.1/leaflet.fullscreen.css' rel='stylesheet' />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet-easybutton@2/src/easy-button.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link rel="icon" type="image/ico" href="car.ico"/>
+
+    <style>
+        html, body, #map { width: 100%; height: 100%; margin: 0; padding: 0; }
+    
+        .legend {
+            background: white;
+            line-height: 1.5em;
+            padding: 10px 15px;
+            border-radius: 8px;
+            box-shadow: 0 0 15px rgba(0,0,0,0.2);
+            font-family: 'Segoe UI', sans-serif;
+            color: #555;
+            min-width: 150px;
+        }
+        .legend h4 {
+            margin: 0 0 10px;
+            color: #333;
+            font-size: 14px;
+            text-transform: uppercase;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 5px;
+        }
+        .legend i {
+            width: 18px;
+            height: 18px;
+            float: left;
+            margin-right: 8px;
+            opacity: 0.9;
+            border-radius: 3px;
+        }
+
+        .modal {
+            display: none; 
+            position: fixed; 
+            z-index: 2000; 
+            left: 0;
+            top: 0;
+            width: 100%; 
+            height: 100%; 
+            background-color: rgba(0,0,0,0.6); 
+            backdrop-filter: blur(2px);
+        }
+        .modal-content {
+            background-color: #fefefe;
+            margin: 5% auto; 
+            padding: 25px;
+            border: 1px solid #888;
+            width: 80%; 
+            max-width: 600px;
+            border-radius: 8px;
+            font-family: 'Segoe UI', sans-serif;
+            box-shadow: 0 5px 25px rgba(0,0,0,0.3);
+            position: relative;
+        }
+        .close-btn {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .close-btn:hover { color: #000; }
+        .modal-header { font-size: 22px; font-weight: 600; color: #2c3e50; margin-bottom: 15px; border-bottom: 2px solid #3498db; padding-bottom: 10px; display: inline-block;}
+
+        .leaflet-popup-content-wrapper { border-radius: 6px; box-shadow: 0 3px 14px rgba(0,0,0,0.2); }
+        .leaflet-popup-content { margin: 13px; font-family: 'Segoe UI', sans-serif; }
+        .popup-row { margin-bottom: 4px; font-size: 13px; color: #555; }
+    </style>
+</head>
+<body>
+<div id="infoModal" class="modal">
+    <div class="modal-content" style="max-width: 700px;"> 
+        <span class="close-btn" onclick="closeModal()">&times;</span>
+        
+        <div class="modal-header">Geoportal turystyczny dla kierowców - przepisy na świecie</div>
+        
+        <h3 style="color: #3498db; font-size: 16px; margin-top: 0;">Jak korzystać z geoportalu?</h3>
+        <ul style="margin-bottom: 20px;">
+            <li>Portal zostal stowrzony w celach pomocniczych dla turystów, którzy chcą prowadzić pojazd poza granicami Polski i nie nabawić się niepotrzebych problemów.</li>
+            <li><b>Wybór tematu:</b> W prawym górnym rogu znajdziesz panel warstw. Przełączaj się między mapą <i>Strona Ruchu</i>, <i>Alkoholu</i> a <i>Prawa Jazdy</i>, aby zmienić kolorystykę mapy.</li>
+            <li>Kliknij na państwo, aby otworzyć dymek z kompletem informacji.</li>
+            <li> Użyj przycisku z ikoną <b>Globu</b> (lewy górny róg), aby w każdej chwili zresetować widok i zobaczyć cały świat.</li>
+        </ul>
+
+        <hr style="border: 0; border-top: 1px solid #eee; margin: 15px 0;">
+
+        <h3 style="color: #e67e22; font-size: 16px;"> Uwaga: Mapa ma charakter poglądowy</h3>
+        
+        <div style="font-size: 14px; line-height: 1.6; color: #444;">
+            <p><b>1. Prawo Jazdy (IDP):</b><br>
+            Większość krajów poza UE wymaga <i>Międzynarodowego Prawa Jazdy (IDP)</i>. Niektóre kraje poza Europą zostały oznaczone jako akceptujące unijne prawo jazdy, lecz mimo powszechnej akceptacji, nie gwarantuje to pełnej swobody i braku problemów podczas kontroli.
+            <br><b>Ważne:</b> Istnieją dwie konwencje: <b>Wiedeńska</b> (większość świata) i <b>Genewska</b> (m.in. Japonia, USA). Sprawdź na mapie, który wzór jest wymagany, bo polski dokument bez odpowiedniego IDP może być nieważny!</p>
+
+            <p><b>2. Limity Alkoholu:</b><br>
+            Mapa prezentuje limity dla standardowych kierowców (kat. B). Pamiętaj, że w wielu krajach (np. Włochy, Niemcy) dla młodych kierowców (staż poniżej 2-3 lat) obowiązuje bezwzględny zakaz (0.0 ‰), nawet jeśli ogólny limit jest wyższy.</p>
+
+            <p><b>3. Zastrzeżenie prawne:</b><br>
+            Prezentowane dane służą wyłącznie do planowania podróży. Przepisy ruchu drogowego zmieniają się dynamicznie i nie zawsze są jednoznaczne. Przed wyjazdem zweryfikuj aktualne wymogi na stronach rządowych (np. <i>gov.pl/dyplomacja</i>).</p>
+
+            <p><b>4. Dostępność danych:</b><br>
+            Baza danych nie obejmuje wszystkich państw świata. Kraje, dla których brakuje zweryfikowanych informacji, są wyświetlane na mapie w kolorze <b>szarym</b>.</p>
+        </div>
+
+        <p style="margin-top: 25px; text-align: center; font-size: 13px; color: #999;">
+            Kliknij "X" lub tło, aby przejść do mapy.
+        </p>
+        
+    </div>
+</div>
+
+<div id="map"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src='https://api.mapbox.com/mapbox.js/plugins/leaflet-fullscreen/v1.0.1/Leaflet.fullscreen.min.js'></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet-easybutton@2/src/easy-button.js"></script>
+
+<script src="kraje2.js"></script> 
+
+<script>
+    var map = L.map('map', {
+        center: [20.0, 0.0],
+        zoom: 2,
+        fullscreenControl: true,
+        minZoom: 2
+    });
+
+    var lightMap = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { attribution: '&copy; OpenStreetMap & CartoDB' });
+    var darkMap = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { attribution: '&copy; OpenStreetMap & CartoDB' }).addTo(map);
+
+    L.easyButton('fa-globe', function(btn, map){
+        map.setView([20.0, 0.0], 2);
+    }, 'Wróć do widoku świata').addTo(map);
+
+    L.easyButton('fa-info', function(btn, map){
+        openModal();
+    }, 'Informacje o projekcie').addTo(map);
+
+    function baseStyle() { return { weight: 1, opacity: 1, color: '#ecf0f1', fillOpacity: 0.8 }; }
+
+    function styleSide(feature) {
+        var st = baseStyle();
+        var side = feature.properties.side || 'right'; 
+        st.fillColor = (side === 'left') ? '#e67e22' : '#3498db';
+        return st;
+    }
+
+function styleAlcohol(feature) {
+        var st = baseStyle();
+        
+        var rawAlc = feature.properties.alc !== undefined ? feature.properties.alc : feature.properties.alcohol;
+        
+        var alc = parseFloat(rawAlc);
+
+        if (isNaN(alc)) { 
+            st.fillColor = '#95a5a6'; st.fillOpacity = 0.4; return st; 
+        }
+
+        if (alc === 0.0) st.fillColor = '#ff0000';      
+        else if (alc <= 0.2) st.fillColor = '#FF7F50';  
+        else if (alc <= 0.5) st.fillColor = '#f1c40f';  
+        else if (alc <= 0.8) st.fillColor = '#1abc9c';  
+        else st.fillColor = '#c0392b';                  
+        
+        return st;
+    }
+    function styleLicense(feature) {
+        var st = baseStyle();
+        var lic = feature.properties.dl_type || feature.properties.license;
+        if (!lic) { st.fillColor = '#95a5a6'; st.fillOpacity = 0.4; return st; }
+        if (lic.includes('UE') || lic.includes('PL')) st.fillColor = '#2ecc71';
+        else if (lic.includes('IDP')) {
+            if (lic.includes('(G)') || lic.includes('1949')) st.fillColor = '#9b59b6';
+            else st.fillColor = '#f39c12';
+        } 
+        else if (lic.includes('Local') || lic.includes('Lokalne')) st.fillColor = '#e74c3c';
+        else st.fillColor = '#95a5a6';
+        return st;
+    }
+
+    var legend = L.control({position: 'bottomright'});
+    legend.onAdd = function (map) {
+        var div = L.DomUtil.create('div', 'info legend');
+        return div;
+    };
+    legend.addTo(map);
+
+    function updateLegend(type) {
+        var div = document.querySelector('.legend');
+        div.innerHTML = ''; 
+
+        var labels = [];
+        var title = '';
+
+        if (type === 'side') {
+            title = 'Strona Ruchu';
+            labels.push('<i style="background:#3498db"></i> Prawostronny');
+            labels.push('<i style="background:#e67e22"></i> Lewostronny');
+        } 
+        else if (type === 'alcohol') {
+            title = 'Limit Alkoholu (‰)';
+            labels.push('<i style="background:#ff0000"></i> 0.0 (Zero tolerancji)');
+            labels.push('<i style="background:#FF7F50"></i> do 0.2');
+            labels.push('<i style="background:#f1c40f"></i> do 0.5 (Standard)');
+            labels.push('<i style="background:#1abc9c"></i> do 0.8');
+            labels.push('<i style="background:#95a5a6"></i> Brak danych');
+        }
+        else if (type === 'license') {
+            title = 'Wymagane Prawo Jazdy';
+            labels.push('<i style="background:#2ecc71"></i> Polskie / UE');
+            labels.push('<i style="background:#f39c12"></i> IDP (Wiedeńska)');
+            labels.push('<i style="background:#9b59b6"></i> IDP (Genewska/1949)');
+            labels.push('<i style="background:#e74c3c"></i> Lokalne / Egzamin');
+            labels.push('<i style="background:#95a5a6"></i> Brak danych');
+        }
+        div.innerHTML = '<h4>' + title + '</h4>' + labels.join('<br>');
+    }
+
+    var modal = document.getElementById("infoModal");
+    function openModal() { modal.style.display = "block"; }
+    function closeModal() { modal.style.display = "none"; }
+    window.onclick = function(event) { if (event.target == modal) { closeModal(); } }
+
+    function highlightFeature(e) {
+        var layer = e.target;
+        layer.setStyle({ weight: 2, color: '#fff', fillOpacity: 1.0 });
+        if (!L.Browser.ie && !L.Browser.edge) { layer.bringToFront(); }
+    }
+
+    function resetHighlight(e, layerGroup) { layerGroup.resetStyle(e.target); }
+    
+    function onEachFeatureGenerator(targetLayerGroup) {
+        return function(feature, layer) {
+            var p = feature.properties;
+            var side = (p.side === 'left') ? "Lewostronny" : "Prawostronny";
+            var alc = p.alc !== undefined ? p.alc : p.alcohol;
+            var alcText = alc !== undefined ? alc + " ‰" : "Brak danych";
+            var lic = p.dl_type || p.license || "Brak danych";
+
+            var content = "<h3>" + (p.name || "Kraj") + "</h3>" +
+                          "<div class='popup-row'><i class='fa fa-road'></i> Ruch: <b>" + side + "</b></div>" +
+                          "<div class='popup-row'><i class='fa fa-beer'></i> Limit: <b>" + alcText + "</b></div>" +
+                          "<div class='popup-row'><i class='fa fa-id-card'></i> Prawo Jazdy: <b>" + lic + "</b></div>";
+            layer.bindPopup(content);
+            
+            layer.on({
+                mouseover: highlightFeature,
+                mouseout: function(e) { resetHighlight(e, targetLayerGroup); }
+            });
+        };
+    }
+
+    var trafficLayer = L.geoJSON(null, { style: styleSide });
+    var alcoholLayer = L.geoJSON(null, { style: styleAlcohol });
+    var licenseLayer = L.geoJSON(null, { style: styleLicense });
+
+    trafficLayer.options.onEachFeature = onEachFeatureGenerator(trafficLayer);
+    alcoholLayer.options.onEachFeature = onEachFeatureGenerator(alcoholLayer);
+    licenseLayer.options.onEachFeature = onEachFeatureGenerator(licenseLayer);
+
+    trafficLayer.addData(worldData);
+    alcoholLayer.addData(worldData);
+    licenseLayer.addData(worldData);
+
+    trafficLayer.addTo(map);
+    updateLegend('side');
+
+    var baseMaps = { "Mapa Ciemna": darkMap, "Mapa Jasna": lightMap };
+    var overlayMaps = { "Strona Ruchu": trafficLayer, "Limit Alkoholu": alcoholLayer, "Wymagane Prawa Jazdy": licenseLayer };
+    
+    L.control.layers(baseMaps, overlayMaps, {collapsed: false}).addTo(map);
+
+    map.on('overlayadd', function(e) {
+        [trafficLayer, alcoholLayer, licenseLayer].forEach(function(layer) {
+            if (layer !== e.layer && map.hasLayer(layer)) {
+                map.removeLayer(layer);
+            }
+        });
+
+        if (e.name === "Strona Ruchu") updateLegend('side');
+        else if (e.name === "Limit Alkoholu") updateLegend('alcohol');
+        else if (e.name === "Wymagane Prawa Jazdy") updateLegend('license');
+    });
+
+    openModal();
+
+</script>
+
+</body>
+</html>
